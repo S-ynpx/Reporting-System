@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporting System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f8fb; --surface:#fff; --text:#0f172a; --muted:#64748b; --line:#e5e9f0;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{
+    font-family:Inter,'Noto Sans Thai','Segoe UI',Tahoma,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(900px 420px at 15% -10%, rgba(34,197,94,.10), transparent 60%),
+      radial-gradient(900px 420px at 85% -10%, rgba(37,99,235,.10), transparent 60%),
+      var(--bg);
+    display:flex; flex-direction:column;
+  }
+  main{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:48px 24px; gap:44px;
+  }
+
+  /* Header */
+  .head{text-align:center}
+  .logo{
+    width:56px;height:56px;margin:0 auto 20px;border-radius:16px;
+    background:linear-gradient(135deg,#22c55e,#2563eb);
+    display:grid;place-items:center;box-shadow:0 10px 24px rgba(37,99,235,.28);
+  }
+  .logo svg{width:28px;height:28px;stroke:#fff}
+  .head h1{font-size:34px;font-weight:700;letter-spacing:-.3px}
+  .head p{margin-top:10px;font-size:16px;color:var(--muted)}
+
+  /* Cards */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;width:100%;max-width:860px}
+  .card{
+    --c1:#16a34a; --c2:#15803d; --shadow:22,163,74;
+    display:flex;flex-direction:column;align-items:center;text-align:center;
+    background:var(--surface);border:1px solid var(--line);border-radius:22px;
+    padding:40px 32px 32px;text-decoration:none;color:inherit;
+    box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.06);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .card.blue{--c1:#3b82f6; --c2:#1d4ed8; --shadow:37,99,235}
+  .card:hover{transform:translateY(-6px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 22px 44px rgba(var(--shadow),.20)}
+  .card:focus-visible{outline:3px solid var(--c1);outline-offset:4px}
+
+  .icon{
+    width:84px;height:84px;border-radius:24px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--c1),var(--c2));
+    box-shadow:0 12px 24px rgba(var(--shadow),.30);
+  }
+  .icon svg{width:40px;height:40px;stroke:#fff}
+  .card h2{margin-top:26px;font-size:22px;font-weight:700}
+  .card p{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--muted);flex:1;max-width:300px}
+  .chips{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;justify-content:center}
+  .chip{font-size:12px;font-weight:600;color:var(--c2);background:rgba(var(--shadow),.09);padding:5px 12px;border-radius:999px}
+  .btn{
+    margin-top:28px;width:100%;padding:14px;border-radius:12px;
+    background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;
+    font-weight:600;font-size:15px;display:flex;justify-content:center;align-items:center;gap:8px;
+  }
+  .btn svg{width:18px;height:18px;stroke:#fff;transition:transform .2s}
+  .card:hover .btn svg{transform:translateX(4px)}
+
+  footer{text-align:center;color:#94a3b8;font-size:12.5px;padding:0 0 22px}
+
+  @media(max-width:720px){
+    main{gap:32px;padding:36px 18px}
+    .grid{grid-template-columns:1fr;gap:20px}
+    .head h1{font-size:28px}
+    .card{padding:32px 24px 24px}
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="head">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    </div>
+    <h1>Reporting System</h1>
+    <p>เลือกระบบที่ต้องการใช้งาน</p>
+  </div>
+
+  <div class="grid">
+    <a class="card" href="rubber.html">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>
+      </div>
+      <h2>Rubber Price Report</h2>
+      <p>กรอกราคายางรายโรงงาน แล้วสร้างรายงานเป็นรูปภาพพร้อมแชร์ได้ทันที</p>
+      <div class="chips"><span class="chip">Rubber Price</span><span class="chip">PNG</span></div>
+      <div class="btn">เปิดระบบ
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a class="card blue" href="forklift.html">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4l2-4h8v8"/><path d="M13 13h3"/><path d="M16 3v16"/><path d="M16 19h5"/><circle cx="6" cy="19" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+      </div>
+      <h2>Forklift Weighing Form</h2>
+      <p>บันทึกรูปถ่ายและน้ำหนักจากจุดชั่ง Weighbridge A/B แล้วส่งออกเป็นรายงาน PDF</p>
+      <div class="chips"><span class="chip">Forklift Weighing</span><span class="chip">PDF</span></div>
+      <div class="btn">เปิดระบบ
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+  </div>
+</main>
+
+<footer>© Phatthakorn</footer>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rubber Price Report - Professional Version</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root { --border-color: #000; --primary-green: #2e7d32; }
+        * { box-sizing: border-box; }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif; 
+            background: #f0f2f5; 
+            margin: 0; 
+            padding: 10px;
+            display: flex; 
+            flex-direction: row; 
+            gap: 20px; 
+            justify-content: center; 
+        }
+
+        @media (max-width: 1100px) {
+            body { flex-direction: column; align-items: center; }
+            .form-panel, .preview-panel { width: 100% !important; max-width: 500px; }
+            .preview-panel { overflow-x: auto; padding: 15px !important; }
+            #report-area { width: 550px !important; }
+        }
+
+        /* --- INPUT FORM PANEL --- */
+        .form-panel { 
+            width: 400px; 
+            background: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            height: fit-content;
+        }
+        
+        .form-panel h3 { margin: 0 0 15px 0; border-bottom: 2px solid var(--primary-green); padding-bottom: 5px; color: var(--primary-green); }
+        .input-row { display: flex; align-items: center; margin-bottom: 8px; gap: 8px; }
+        .input-row label { flex: 1; font-size: 14px; font-weight: 500; color: #444; }
+        
+        input, select, textarea { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            border-radius: 6px; 
+            font-size: 14px; 
+            outline: none;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary-green); }
+        
+        .p-input { width: 75px; text-align: center; }
+        .raot-select { width: 158px; }
+        .full-input { width: 100%; margin-bottom: 12px; }
+        
+        textarea { width: 100%; height: 80px; resize: none; margin-top: 10px; }
+
+        button { 
+            width: 100%; 
+            padding: 15px; 
+            background: var(--primary-green); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            margin-top: 15px; 
+            font-size: 16px; 
+        }
+
+        /* --- PREVIEW REPORT --- */
+        .preview-panel { 
+            background: white; 
+            padding: 30px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
+            align-self: flex-start; 
+        }
+        
+        #report-area { width: 550px; background: white; padding: 5px; }
+        .date-text { font-weight: bold; font-size: 16px; margin-bottom: 10px; font-family: Arial, sans-serif; }
+        
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 2px solid var(--border-color); }
+        th, td { border: 1px solid var(--border-color); padding: 8px; font-size: 14px; font-family: Arial, sans-serif; vertical-align: middle; }
+        
+        .col-factory { width: 45%; }
+        .col-price { width: 27.5%; }
+        .center { text-align: center; }
+
+        .remark-display {
+            margin-top: 15px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+<a href="index.html" id="home-link" style="position:fixed;left:12px;bottom:12px;z-index:999;background:#111827;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font:600 14px Arial,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)">← หน้าหลัก</a>
+
+<div class="form-panel">
+    <h3>Data Entry</h3>
+    
+    <div class="input-row">
+        <label>Report Date:</label>
+        <input type="date" id="in_date" class="full-input" oninput="update()">
+    </div>
+
+    <div id="factory-fields"></div>
+
+    <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px;">
+        <label style="font-size: 14px; font-weight: bold; color: #444;">Remark Content:</label>
+        <textarea id="in_remark" placeholder="Enter remark details here..." oninput="update()"></textarea>
+    </div>
+
+    <button onclick="download()">Download Report (PNG)</button>
+</div>
+
+<div class="preview-panel">
+    <div id="report-area">
+        <div class="date-text" id="v_date">Date: -</div>
+        <table id="price-table">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="col-factory">Factory</th>
+                    <th colspan="2" class="center">Price, THB</th>
+                </tr>
+                <tr>
+                    <th class="col-price center">1st</th>
+                    <th class="col-price center">2nd</th>
+                </tr>
+            </thead>
+            <tbody id="v_body"></tbody>
+        </table>
+        <div id="v_remark" class="remark-display"></div>
+    </div>
+</div>
+
+<script>
+    const factories = [
+        "F16L", "F17L", "Tavorn", "Southland Rubber", "Tatwin", 
+        "Ehup", "Feltex", "Thai Rubber", "Chaiyaporn", "Chalong", 
+        "Sritrang/Rubber Land", "Guanken Trang", "RAOT"
+    ];
+
+    const fieldContainer = document.getElementById('factory-fields');
+    
+    factories.forEach((name, i) => {
+        let inputHtml = '';
+        if (name === "RAOT") {
+            inputHtml = `
+                <div class="input-row">
+                    <label>${name}</label>
+                    <select id="raot_val" class="raot-select" onchange="update()">
+                        <option value="">- Select -</option>
+                        <option value="Increase">Increase</option>
+                        <option value="Decrease">Decrease</option>
+                        <option value="Maintain">Maintain</option>
+                    </select>
+                </div>`;
+        } else {
+            inputHtml = `
+                <div class="input-row">
+                    <label>${name}</label>
+                    <input id="p1_${i}" class="p-input" placeholder="P1" oninput="update()">
+                    <input id="p2_${i}" class="p-input" placeholder="P2" oninput="update()">
+                </div>`;
+        }
+        fieldContainer.innerHTML += inputHtml;
+    });
+
+    function update() {
+        const dateInput = document.getElementById('in_date').value;
+        let formattedDate = "-";
+        if(dateInput) {
+            const dateObj = new Date(dateInput);
+            formattedDate = dateObj.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        }
+        document.getElementById('v_date').innerText = "Date: " + formattedDate;
+
+        let tableHtml = '';
+        let hasVisibleData = false;
+
+        factories.forEach((name, i) => {
+            let rowHtml = '';
+            if (name === "RAOT") {
+                const raotVal = document.getElementById('raot_val').value;
+                if (raotVal !== "") {
+                    rowHtml = `<tr><td>${name}</td><td colspan="2" class="center">${raotVal}</td></tr>`;
+                    hasVisibleData = true;
+                }
+            } else {
+                const v1 = document.getElementById(`p1_${i}`).value.trim();
+                const v2 = document.getElementById(`p2_${i}`).value.trim();
+                
+                if (v1 !== "" || v2 !== "") {
+                    rowHtml += `<tr><td>${name}</td>`;
+                    if (v2 === "" || v1 === v2) {
+                        rowHtml += `<td colspan="2" class="center">${v1 || "-"}</td>`;
+                    } else {
+                        rowHtml += `<td class="center">${v1 || "-"}</td><td class="center">${v2}</td>`;
+                    }
+                    rowHtml += `</tr>`;
+                    hasVisibleData = true;
+                }
+            }
+            tableHtml += rowHtml;
+        });
+
+        document.getElementById('v_body').innerHTML = tableHtml;
+        document.getElementById('price-table').style.display = hasVisibleData ? "table" : "none";
+
+        const remarkText = document.getElementById('in_remark').value.trim();
+        const remarkDisplay = document.getElementById('v_remark');
+        if (remarkText) {
+            remarkDisplay.innerText = "Remark : " + remarkText;
+        } else {
+            remarkDisplay.innerText = "";
+        }
+    }
+
+    function download() {
+        const area = document.getElementById("report-area");
+        window.scrollTo(0,0); 
+        html2canvas(area, { scale: 3, backgroundColor: "#ffffff" }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `Rubber_Report.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+    }
+
+    update();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forklift Weighing Form</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+
+  </style>
+</head>
+
+<body class="mobile-friendly">
+<a href="index.html" id="home-link" style="position:fixed;left:12px;bottom:12px;z-index:999;background:#111827;color:#fff;text-decoration:none;padding:10px 16px;border-radius:999px;font:600 14px Arial,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.25)">← หน้าหลัก</a>
+  <h1>Forklift Weighing Record System</h1>
+
+  <div class="container">
+    <div class="row">
+      <div style="flex:1">
+        <label>Date</label>
+        <input type="date" id="date">
+      </div>
+      <div style="flex:1;">
+        <label>Forklift Number</label>
+        <select name="ForkliftNumber" id="ForkliftNumber">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+      </div>
+    </div>
+    
+    <label class="prepared-center">Prepared by</label>
+    <input type="text" id="preparedBy" placeholder="Name">
+
+    <div id="points"></div>
+
+    <div class="buttons">
+      <button class="pdf" onclick="exportPDF()">Export PDF</button>
+    </div>
+  </div>
+
+    <script>
+      const pointsContainer = document.getElementById('points');
+
+      createWeighbridge('Weighbridge A', 1, 3, 'A');
+      createWeighbridge('Weighbridge B', 1, 3, 'B');
+
+
+      function createWeighbridge(title, start, end, suffix) {
+        const section = document.createElement('div');
+        section.className = 'weighbridge';
+        section.innerHTML = `<h2>${title}</h2><div class="points-grid"></div>`;
+        const grid = section.querySelector('.points-grid');
+
+        for (let i = start; i <= end; i++) {
+          const div = document.createElement('div');
+          div.className = 'point';
+          // ใช้ ID ที่มี suffix เช่น forkliftImg1_A, forkliftImg1_B เพื่อไม่ให้ ID ซ้ำกัน
+          div.innerHTML = `
+              <h3>Point ${i}</h3>
+              <label>Forklift Photo</label>
+              <input type="file" accept="image/*" capture="environment" id="forkliftImg${i}_${suffix}" class="photo-input">
+              
+              <label>Weight Scale Photo</label>
+              <input type="file" accept="image/*" capture="environment" id="scaleImg${i}_${suffix}" class="photo-input">
+              
+              <label>Weight (Kg)</label>
+              <input type="number" id="weight${i}_${suffix}" placeholder="Kg">
+          `;
+          grid.appendChild(div);
+        }
+        pointsContainer.appendChild(section);
+      }
+
+      async function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('landscape', 'mm', 'a4');
+
+  const dateVal = document.getElementById('date').value || '-';
+  const preparedByVal = document.getElementById('preparedBy').value || '';
+  const ForkliftnumberVal = document.getElementById('ForkliftNumber').value || '';
+  
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+
+  /* ===== 1. Header & Info ===== */
+  pdf.setFontSize(20);
+  pdf.text('Forklift Weighing Report', pageW / 2, 12, { align: 'center' });
+  pdf.setFontSize(11);
+  pdf.text(`Date : ${dateVal}`, 12, 18);
+  pdf.text(`Forklift number : ${ForkliftnumberVal}`, 12, 23);
+
+  /* ===== 2. Layout Settings ===== */
+  const marginX = 10;
+  const tableTop = 28;
+  const headerRowH = 8; 
+  const sideLabelW = 18; 
+  const tableW = pageW - (marginX * 2);
+  const footerSpace = 12; 
+  const tableH = pageH - tableTop - footerSpace - headerRowH;
+  const colW = (tableW - sideLabelW) / 3;
+  const rowH = tableH / 2;
+
+  const addImageAuto = (base64, x, y, maxW, maxH) => {
+    return new Promise((resolve) => {
+      if (!base64) return resolve();
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        const ratio = Math.min(maxW / width, maxH / height);
+        
+        const finalW = width * ratio;
+        const finalH = height * ratio;
+        
+        // จัดกึ่งกลางพื้นที่ที่กำหนด
+        const offsetX = x + (maxW - finalW) / 2;
+        const offsetY = y + (maxH - finalH) / 2;
+        
+        pdf.addImage(base64, 'JPEG', offsetX, offsetY, finalW, finalH);
+        resolve();
+      };
+      img.src = base64;
+    });
+  };
+
+  const getImageData = (inputEl) => {
+    return new Promise((resolve) => {
+      const file = inputEl?.files[0];
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = (e) => resolve(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  };
+
+  /* ===== 3. Table Header ===== */
+  pdf.setFont(undefined, 'bold');
+  pdf.setFontSize(7);
+  pdf.rect(marginX, tableTop, sideLabelW, headerRowH);
+  pdf.text('Weighbridge', marginX + (sideLabelW / 2), tableTop + 5, { align: 'center' });
+  pdf.setFontSize(10);
+  for (let i = 1; i <= 3; i++) {
+    pdf.setFont(undefined, 'bold');
+    const colX = marginX + sideLabelW + ((i - 1) * colW);
+    pdf.rect(colX, tableTop, colW, headerRowH);
+    pdf.text(`Point ${i}`, colX + (colW / 2), tableTop + 5, { align: 'center' });
+  }
+
+  /* ===== 4. Table Data ===== */
+  const bridges = [{ suffix: 'A', label: 'A' }, { suffix: 'B', label: 'B' }];
+
+  for (let r = 0; r < bridges.length; r++) {
+    const baseY = tableTop + headerRowH + (r * rowH);
+    const bridge = bridges[r];
+
+    pdf.rect(marginX, baseY, sideLabelW, rowH);
+    pdf.setFontSize(22);
+    pdf.text(bridge.label, marginX + (sideLabelW / 2), baseY + (rowH / 2) + 4, { align: 'center' });
+
+    for (let i = 1; i <= 3; i++) {
+      const colX = marginX + sideLabelW + ((i - 1) * colW);
+      pdf.rect(colX, baseY, colW, rowH);
+
+      const fImg = await getImageData(document.getElementById(`forkliftImg${i}_${bridge.suffix}`));
+      const sImg = await getImageData(document.getElementById(`scaleImg${i}_${bridge.suffix}`));
+      const weightVal = document.getElementById(`weight${i}_${bridge.suffix}`)?.value || '0';
+
+      // กำหนดขอบเขตพื้นที่สำหรับรูปภาพ (ให้อยู่กึ่งกลางช่อง)
+      const maxImgW = (colW / 2) - 6; 
+      const maxImgH = 45; 
+      const imgY = baseY + 13; 
+
+      // รูปที่ 1 (ซ้าย) จัดกึ่งกลางในครึ่งซ้ายของช่อง
+      if (fImg) await addImageAuto(fImg, colX + 3, imgY, maxImgW, maxImgH);
+      // รูปที่ 2 (ขวา) จัดกึ่งกลางในครึ่งขวาของช่อง
+      if (sImg) await addImageAuto(sImg, colX + (colW / 2) + 3, imgY, maxImgW, maxImgH);
+
+      // น้ำหนัก Kg อยู่กึ่งกลางด้านล่าง
+      pdf.setFont(undefined, 'bold');
+      pdf.setFontSize(14);
+      pdf.text(`${weightVal} Kg`, colX + (colW / 2), baseY + rowH - 6, { align: 'center' });
+      pdf.setFont(undefined, 'normal');
+    }
+  }
+
+  /* ===== 5. Footer ===== */
+  const footerY = pageH - 5;
+  pdf.setFontSize(10);
+  pdf.text(`Prepared by : ${preparedByVal}`, marginX, footerY);
+  pdf.text('Verified by : Rutsana/Sutha', pageW - marginX, footerY, { align: 'right' });
+
+  pdf.save(`Forklift_Report_${dateVal.replace(/-/g, '')}.pdf`);
+}
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+      }
+    </script>
+
+  </body>
+
+</html>
